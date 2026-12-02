@@ -495,7 +495,7 @@
       </div>
       <div class="space-y-1.5">
         <div class="text-xs font-bold text-stone-300">出題方向</div>
-        <div id="quizModeBtns" class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-xs"></div>
+        <div id="quizModeBtns" class="grid grid-cols-2 gap-1.5 text-xs"></div>
       </div>
       <div class="space-y-1.5">
         <div class="text-xs font-bold text-stone-300">詞庫範圍（JLPT 級別 / 學習中）</div>
@@ -1803,7 +1803,8 @@
         const target = remaining[Math.floor(Math.random() * remaining.length)] || vocabPool[0];
         if (target) usedWordsInCycle.add(target.word);
 
-        const dir = quizPrefs.mode === 'mixed' ? (Math.random() < 0.5 ? 'kanjiToKana' : 'kanaToKanji') : quizPrefs.mode;
+        const allDirs = ['kanjiToKana', 'kanaToKanji', 'kanaToMeaning'];
+        const dir = quizPrefs.mode === 'mixed' ? allDirs[Math.floor(Math.random() * allDirs.length)] : quizPrefs.mode;
         const tPos = shortPos(target.pos);
         const samePos = fisherYates(vocabPool.filter(w => w.word !== target.word && shortPos(w.pos) === tPos));
         const rest = fisherYates(vocabPool.filter(w => w.word !== target.word && shortPos(w.pos) !== tPos));
@@ -1819,6 +1820,13 @@
             ...distractors.map(d => ({ wordObj: d, optText: '【' + shortPos(d.pos) + '】' + d.meaning, isCorrect: false }))
           ]);
           return { isGrammar: false, target, dir, step: 1, step1Options, step2Options, optionObjects: step1Options };
+        }
+        if (dir === 'kanaToMeaning') {
+          const optionObjects = shuffleAvoidingRepeatPos([
+            { wordObj: target, optText: '【' + shortPos(target.pos) + '】' + target.meaning, isCorrect: true },
+            ...distractors.map(d => ({ wordObj: d, optText: '【' + shortPos(d.pos) + '】' + d.meaning, isCorrect: false }))
+          ]);
+          return { isGrammar: false, target, dir, step: 0, optionObjects };
         }
         const optionObjects = shuffleAvoidingRepeatPos([
           { wordObj: target, optText: target.word, isCorrect: true },
@@ -2004,6 +2012,9 @@
         } else if (b.q.dir === 'kanjiToKana' && b.q.step === 2) {
           document.getElementById('battlePromptSub').textContent = prefixTxt + '・✅ 讀音正確！第 2 步：選出詞義';
           document.getElementById('battleWord').textContent = b.q.target.word + '（' + b.q.target.reading + '）';
+        } else if (b.q.dir === 'kanaToMeaning') {
+          document.getElementById('battlePromptSub').textContent = prefixTxt + '・假名 → 詞義（直接選出中文意思）';
+          document.getElementById('battleWord').textContent = b.q.target.reading;
         } else {
           document.getElementById('battlePromptSub').textContent = prefixTxt + '・假名 → 漢字（選出對應漢字）';
           document.getElementById('battleWord').textContent = b.q.target.reading;
@@ -2695,7 +2706,7 @@
       const quizSettingsModal = document.getElementById('quizSettingsModal');
       function renderQuizSettings() {
         const mBox = document.getElementById('quizModeBtns'); mBox.innerHTML = '';
-        [['mixed','混合出題'],['kanjiToKana','漢字 → 假名(兩步)'],['kanaToKanji','假名 → 漢字']].forEach(([k, lbl]) => {
+        [['mixed','混合出題'],['kanjiToKana','漢字 → 假名(兩步)'],['kanaToKanji','假名 → 漢字'],['kanaToMeaning','假名 → 詞義(直接答意)']].forEach(([k, lbl]) => {
           const b = document.createElement('button'); b.type = 'button'; b.textContent = lbl;
           const active = quizPrefs.mode === k;
           b.className = 'py-1.5 px-2 rounded-lg font-bold border transition ' + (active ? 'bg-cyan-700 text-white border-cyan-400' : 'bg-stone-950/80 text-stone-300 border-stone-700 hover:bg-stone-800');
